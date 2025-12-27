@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title></title>
+    <style>
+        :root {
+            --rotX: 0deg;
+            --rotY: 0deg;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            background-color: #000;
+            overflow: hidden;
+            perspective: 1500px;
+            cursor: pointer;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        #viewport {
+            width: 100%; height: 100%;
+            transform-style: preserve-3d;
+            transform: rotateX(var(--rotX)) rotateY(var(--rotY));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.1s ease-out;
+        }
+
+        /* Common style for frames and hearts */
+        .node {
+            position: absolute;
+            transition: transform 2.5s cubic-bezier(0.2, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            /* BILLBOARDING: Always face the camera */
+            transform: translate3d(var(--x), var(--y), var(--z)) 
+                       rotateY(calc(-1 * var(--rotY))) 
+                       rotateX(calc(-1 * var(--rotX)));
+        }
+
+        .frame {
+            width: 120px;
+            height: 150px;
+            border: 2px solid #fff;
+            background: #111;
+            box-shadow: 0 0 15px rgba(255, 0, 100, 0.3);
+        }
+
+        .frame img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+        }
+
+        .heart-shape {
+            width: 15px; height: 15px;
+            background-color: #ff0055;
+            filter: drop-shadow(0 0 10px #ff0055);
+        }
+        .heart-shape::before, .heart-shape::after {
+            content: ""; position: absolute;
+            width: 15px; height: 15px;
+            background-color: inherit;
+            border-radius: 50%;
+        }
+        .heart-shape::before { top: -8px; left: 0; }
+        .heart-shape::after { left: 8px; top: 0; }
+
+        /* UI Overlays */
+        .overlay {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            text-align: center;
+            z-index: 100;
+            pointer-events: none;
+            transition: opacity 1s;
+        }
+
+        .hint {
+            position: fixed;
+            bottom: 30px; width: 100%;
+            text-align: center;
+            color: rgba(255,255,255,0.5);
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay" id="intro">
+        <h1 style="font-weight: 200; font-size: 3em;">VD</h1>
+        <p>UNIVERSE FOR YOU</p>
+    </div>
+
+    <div class="hint"></div>
+
+    <div id="viewport"></div>
+
+    <script>
+        const viewport = document.getElementById('viewport');
+        const intro = document.getElementById('intro');
+        let isUniverse = false;
+        const totalItems = 300; // 100 photos + 200 hearts
+
+        const elements = [];
+
+        function init() {
+            for (let i = 0; i < totalItems; i++) {
+                const isPhoto = i < 100;
+                const el = document.createElement('div');
+                el.className = `node ${isPhoto ? 'frame' : 'heart-shape'}`;
+                
+                if (isPhoto) {
+                    el.innerHTML = `<img src="IMG_0566.JPG" alt="photo">`;
+                }
+
+                // 1. Calculate HEART Coordinates (Initial)
+                // Parametric Heart Formula
+                const t = (i / totalItems) * Math.PI * 2;
+                const heartScale = 25;
+                const hX = 16 * Math.pow(Math.sin(t), 3) * heartScale;
+                const hY = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * heartScale;
+                const hZ = (Math.random() - 0.5) * 100; // Slight 3D depth for the heart bundle
+
+                // 2. Calculate UNIVERSE Coordinates (Random Sphere)
+                const radius = 600 + Math.random() * 1000;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos((Math.random() * 2) - 1);
+                const uX = radius * Math.sin(phi) * Math.cos(theta);
+                const uY = radius * Math.sin(phi) * Math.sin(theta);
+                const uZ = radius * Math.cos(phi);
+
+                // Store both positions
+                const data = {
+                    el: el,
+                    heart: { x: hX, y: hY, z: hZ },
+                    universe: { x: uX, y: uY, z: uZ }
+                };
+
+                // Set initial position (Heart)
+                updatePos(el, data.heart.x, data.heart.y, data.heart.z);
+                
+                viewport.appendChild(el);
+                elements.push(data);
+            }
+        }
+
+        function updatePos(el, x, y, z) {
+            el.style.setProperty('--x', `${x}px`);
+            el.style.setProperty('--y', `${y}px`);
+            el.style.setProperty('--z', `${z}px`);
+        }
+
+        // Toggle State on Click
+        window.addEventListener('click', () => {
+            isUniverse = !isUniverse;
+            intro.style.opacity = isUniverse ? '0' : '1';
+
+            elements.forEach(item => {
+                const pos = isUniverse ? item.universe : item.heart;
+                updatePos(item.el, pos.x, pos.y, pos.z);
+            });
+        });
+
+        // Mouse Rotation
+        window.addEventListener('mousemove', (e) => {
+            const xPct = (e.clientX / window.innerWidth) - 0.5;
+            const yPct = (e.clientY / window.innerHeight) - 0.5;
+            
+            document.documentElement.style.setProperty('--rotY', `${xPct * 180}deg`);
+            document.documentElement.style.setProperty('--rotX', `${yPct * -180}deg`);
+        });
+
+        init();
+    </script>
+</body>
+</html>
